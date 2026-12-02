@@ -5,6 +5,7 @@
 //  - an idle edit leaves the frame as it was;
 //  - the blur, the high pass, each blend mode and the clip land on the CPU
 //    model in src/model.ts;
+//  - a bag past the ranges renders as their ends;
 //  - a draw's cost on a 4096 px frame at the largest radius.
 
 import { describe, expect, it } from "vitest";
@@ -170,6 +171,16 @@ describe("High Pass Sharpen on the GPU", () => {
       }
     }
     expect(beyond, "the probe hands the stage values above 1").toBeGreaterThan(0);
+  });
+
+  it("renders a bag past the ranges as their ends, as the panel shows it", () => {
+    const past = render({
+      past: bagPatch(full({ amount: 250, radius: 20, mode: 7 })),
+      ends: bagPatch(full({ amount: 100, radius: 5, mode: 3 })),
+    });
+    let worst = 0;
+    for (let i = 0; i < past.past.length; i++) worst = Math.max(worst, Math.abs(past.past[i] - past.ends[i]));
+    expect(worst).toBe(0);
   });
 
   it("keeps a draw to tens of reads on a 4096 px frame at the largest radius", () => {

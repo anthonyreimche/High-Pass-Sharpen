@@ -6,7 +6,7 @@
 // (stage.ts) and the Develop panel (Panel.tsx), which also edits a mask's in
 // the Masking panel.
 
-import { HighPassPanel } from "./Panel";
+import { HighPassMaskPanel, HighPassPanel } from "./Panel";
 import { DRAWS_KEY, EDIT_KEYS, EXT_ID, qualified, rederivePatch, resetPatch } from "./params";
 import { api, initRuntime } from "./rt";
 import type { DevelopState, SafelightAPI } from "./safelight";
@@ -32,7 +32,7 @@ export function activate(host: SafelightAPI): void {
     defaultDock: { module: "develop", direction: "right", width: 280 },
     modules: ["develop"],
     onReset: reset,
-    mask: { component: HighPassPanel, owns: [...EDIT_KEYS, DRAWS_KEY].map(qualified) },
+    mask: { component: HighPassMaskPanel, owns: [...EDIT_KEYS, DRAWS_KEY].map(qualified) },
   });
 
   unsubscribe?.();

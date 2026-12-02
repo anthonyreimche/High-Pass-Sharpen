@@ -47,34 +47,38 @@ var e = [
 	"mode",
 	"monochrome"
 ], l = "draws", u = (e) => `${s}.${e}`, d = (e, t) => Math.min(Math.max(e, r[t].min), r[t].max);
-function f(e) {
+function f(e, t) {
+	let r = e[u(t)];
+	return typeof r == "number" && Number.isFinite(r) ? r : n[t];
+}
+function p(e) {
 	let t = { ...n };
-	for (let n of [
-		"amount",
-		"radius",
-		"mode"
-	]) {
-		let r = e[u(n)];
-		typeof r == "number" && Number.isFinite(r) && (t[n] = d(n === "mode" ? Math.round(r) : r, n));
-	}
+	t.amount = d(f(e, "amount"), "amount"), t.radius = d(f(e, "radius"), "radius"), t.mode = d(Math.round(f(e, "mode")), "mode");
 	let r = e[u("monochrome")];
 	return typeof r == "boolean" && (t.monochrome = r), t;
 }
-function p(e) {
+function m(e) {
 	let t = {};
 	for (let n of c) t[u(n)] = e[n];
 	return t[u(l)] = a(e), t;
 }
-function m(e) {
+function h(e) {
 	if (!c.some((t) => u(t) in e) && !(u("draws") in e)) return null;
-	let t = a(f(e));
+	let t = a(p(e));
 	return e[u("draws")] === t ? null : { [u(l)]: t };
 }
-var h = () => p(n), g, _;
-function v(e) {
-	_ = e, g = e.react;
+var g = () => m(n), _, v;
+function y(e) {
+	v = e, _ = e.react;
 }
-var y = "\n\nfloat hpUlp(float v) {\n  highp int e = ((floatBitsToInt(v) >> 23) & 255) - 127;\n  return intBitsToFloat((max(e - 10, -24) + 127) << 23);\n}\nfloat hpHalfRound(float v) {\n  float x = clamp(v, -65504.0, 65504.0);\n  float q = hpUlp(x);\n  return roundEven(x / q) * q;\n}\nvec4 hpHalf4(vec4 v) { return vec4(hpHalfRound(v.x), hpHalfRound(v.y), hpHalfRound(v.z), hpHalfRound(v.w)); }\n\nfloat hpSigma(float r, vec2 texel, vec2 sourceSize) {\n  float source = max(sourceSize.x, sourceSize.y);\n  float render = max(1.0 / texel.x, 1.0 / texel.y);\n  return source > 0.0 ? r * render / source : r;\n}\nint hpReach(float sigma) { return clamp(int(ceil(3.0 * sigma + 0.5)), 1, 16); }\nfloat hpErf(float x) {\n  float a = abs(x);\n  float t = 1.0 / (1.0 + 0.3275911 * a);\n  float poly = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));\n  return sign(x) * (1.0 - poly * exp(-a * a));\n}\nfloat hpTap(int n, float scale) {\n  return 0.5 * (hpErf((float(n) + 0.5) * scale) - hpErf((float(n) - 0.5) * scale));\n}\n", b = "\nivec2 q = ivec2(gl_FragCoord.xy);\nfloat sigma = hpSigma(radius, uTexel, uSourceSize);\nint reach = hpReach(sigma);\nfloat scale = 1.0 / (max(sigma, 0.001) * 1.4142135624);\nfloat weight = hpErf(0.5 * scale);", x = `${b}
+//#endregion
+//#region src/glsl.ts
+var b = (e) => Number.isInteger(e) ? `${e}.0` : String(e), x = (e) => `clamp(${e}, ${b(r[e].min)}, ${b(r[e].max)})`, S = "\n\nfloat hpUlp(float v) {\n  highp int e = ((floatBitsToInt(v) >> 23) & 255) - 127;\n  return intBitsToFloat((max(e - 10, -24) + 127) << 23);\n}\nfloat hpHalfRound(float v) {\n  float x = clamp(v, -65504.0, 65504.0);\n  float q = hpUlp(x);\n  return roundEven(x / q) * q;\n}\nvec4 hpHalf4(vec4 v) { return vec4(hpHalfRound(v.x), hpHalfRound(v.y), hpHalfRound(v.z), hpHalfRound(v.w)); }\n\nfloat hpSigma(float r, vec2 texel, vec2 sourceSize) {\n  float source = max(sourceSize.x, sourceSize.y);\n  float render = max(1.0 / texel.x, 1.0 / texel.y);\n  return source > 0.0 ? r * render / source : r;\n}\nint hpReach(float sigma) { return clamp(int(ceil(3.0 * sigma + 0.5)), 1, 16); }\nfloat hpErf(float x) {\n  float a = abs(x);\n  float t = 1.0 / (1.0 + 0.3275911 * a);\n  float poly = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));\n  return sign(x) * (1.0 - poly * exp(-a * a));\n}\nfloat hpTap(int n, float scale) {\n  return 0.5 * (hpErf((float(n) + 0.5) * scale) - hpErf((float(n) - 0.5) * scale));\n}\n", C = `
+ivec2 q = ivec2(gl_FragCoord.xy);
+float sigma = hpSigma(${x("radius")}, uTexel, uSourceSize);
+int reach = hpReach(sigma);
+float scale = 1.0 / (max(sigma, 0.001) * 1.4142135624);
+float weight = hpErf(0.5 * scale);`, w = `${C}
 vec3 total = weight * fetchInput(q);
 for (int n = 1; n <= 16; n++) {
   if (n > reach) break;
@@ -83,7 +87,7 @@ for (int n = 1; n <= 16; n++) {
   weight += 2.0 * w;
 }
 c = hpHalf4(vec4(total / weight, 1.0));
-`, S = `${b}
+`, T = `${C}
 int last = int(floor(1.0 / uTexel.y + 0.5)) - 1;
 vec3 total = weight * fetchPrev4(q).rgb;
 for (int n = 1; n <= 16; n++) {
@@ -95,15 +99,15 @@ for (int n = 1; n <= 16; n++) {
 vec3 layer = fetchInput(q) - total / weight;
 if (monochrome) layer = vec3(dot(layer, vec3(${i.join(", ")})));
 c = hpHalf4(vec4(layer, 1.0));
-`, C = [{
+`, E = [{
 	name: "blur x",
-	glsl: x,
+	glsl: w,
 	keys: ["radius"]
 }, {
 	name: "blur y, high pass",
-	glsl: S,
+	glsl: T,
 	keys: ["radius", "monochrome"]
-}], w = `
+}], D = `
 float hpHard(float cb, float cs) {
   return cs <= 0.5 ? cb * 2.0 * cs : cb + (2.0 * cs - 1.0) - cb * (2.0 * cs - 1.0);
 }
@@ -120,18 +124,24 @@ float hpBlendOne(int m, float cb, float cs) {
 vec3 hpBlend(int m, vec3 cb, vec3 cs) {
   return vec3(hpBlendOne(m, cb.x, cs.x), hpBlendOne(m, cb.y, cs.y), hpBlendOne(m, cb.z, cs.z));
 }
-`, T = "\nif (draws > 0) {\n  vec3 blended = hpBlend(mode, c, 0.5 + stageResult);\n  blended = clamp(blended, min(c, vec3(0.0)), max(c, vec3(1.0)));\n  c = mix(c, blended, amount / 100.0);\n}\n", E = {
+`, O = `
+if (draws > 0) {
+  vec3 blended = hpBlend(clamp(mode, ${r.mode.min}, ${r.mode.max}), c, 0.5 + stageResult);
+  blended = clamp(blended, min(c, vec3(0.0)), max(c, vec3(1.0)));
+  c = mix(c, blended, ${x("amount")} / 100.0);
+}
+`, k = {
 	amount: "Amount",
 	radius: "Radius",
 	mode: "Blend mode",
 	monochrome: "Monochrome"
 };
-function D(e) {
+function A(e) {
 	if (e === "monochrome") return {
 		key: e,
 		glslType: "bool",
 		default: n.monochrome,
-		label: E.monochrome
+		label: k.monochrome
 	};
 	let t = e;
 	return {
@@ -139,15 +149,15 @@ function D(e) {
 		glslType: t === "mode" ? "int" : "float",
 		default: n[t],
 		range: r[t],
-		label: E[t]
+		label: k[t]
 	};
 }
-var O = {
+var j = {
 	key: l,
 	glslType: "int",
 	default: 0
 };
-function k() {
+function M() {
 	return {
 		id: s,
 		name: "High Pass Sharpen",
@@ -158,18 +168,18 @@ function k() {
 			encoding: "perceptual",
 			primaries: "rec709"
 		},
-		glsl: T,
-		helpers: w,
-		uniforms: [O, ...c.map(D)],
-		passes: C.map((e) => ({
+		glsl: O,
+		helpers: D,
+		uniforms: [j, ...c.map(A)],
+		passes: E.map((e) => ({
 			channels: 4,
 			glsl: e.glsl,
-			helpers: y,
+			helpers: S,
 			iterations: {
 				key: l,
 				max: 1
 			},
-			uniforms: e.keys.map(D)
+			uniforms: e.keys.map(A)
 		})),
 		dormantWhen: { [l]: 0 },
 		mask: { maskable: !0 }
@@ -177,87 +187,102 @@ function k() {
 }
 //#endregion
 //#region src/Panel.tsx
-var A = ["amount", "radius"], j = "High Pass Sharpen", M = (e) => `${j}: ${E[e]}`, N = e.map((e, t) => ({
+var N = ["amount", "radius"], P = "High Pass Sharpen", F = e.map((e, t) => ({
 	value: String(t),
 	label: e.label
 }));
-function P() {
-	let { Slider: e } = _.components, { Field: t, Select: i, Stack: o, Toggle: s } = _.ui, c = _.develop.useParamScope(), d = f(c.getParams());
-	return /* @__PURE__ */ g.createElement(o, {
-		gap: 6,
-		style: { padding: 8 }
-	}, A.map((t) => /* @__PURE__ */ g.createElement(e, {
+function I(e, t) {
+	let { min: n, step: i } = r[t], a = (String(i).split(".")[1] ?? "").length;
+	return Number((Math.round((e - n) / i) * i + n).toFixed(a));
+}
+function L() {
+	let { Slider: e } = v.components, { Field: t, Select: i, Stack: o, Toggle: s } = v.ui, c = v.develop.useParamScope(), m = c.getParams(), h = p(m), g = (e) => `${c.maskId === null ? "" : "Mask "}${P}: ${k[e]}`, y = _.useRef({}), b = (e, t) => {
+		let n = f(c.getParams(), e), r = y.current[e], i = r !== void 0 && r.wrote === n && t === I(r.from, e), o = i ? r.from : d(t, e);
+		y.current[e] = i ? void 0 : {
+			from: r?.wrote === n ? r.from : n,
+			wrote: o
+		};
+		let s = {
+			...p(c.getParams()),
+			[e]: o
+		};
+		c.setParams({
+			[u(e)]: o,
+			[u(l)]: a(s)
+		});
+	}, x = (e) => {
+		y.current[e] = void 0, c.commit(g(e));
+	};
+	return /* @__PURE__ */ _.createElement(o, { gap: 6 }, /* @__PURE__ */ _.createElement(o, { gap: 2 }, N.map((t) => /* @__PURE__ */ _.createElement(e, {
 		key: t,
-		label: E[t],
-		value: d[t],
+		label: k[t],
+		value: I(f(m, t), t),
 		min: r[t].min,
 		max: r[t].max,
 		step: r[t].step,
 		defaultValue: n[t],
+		onChange: (e) => b(t, e),
+		onCommit: () => x(t)
+	}))), /* @__PURE__ */ _.createElement(t, { label: k.mode }, /* @__PURE__ */ _.createElement(i, {
+		ariaLabel: k.mode,
+		value: String(h.mode),
+		options: F,
 		onChange: (e) => {
-			let n = {
-				...f(c.getParams()),
-				[t]: e
-			};
-			c.setParams({
-				[u(t)]: e,
-				[u(l)]: a(n)
-			});
-		},
-		onCommit: () => c.commit(M(t))
-	})), /* @__PURE__ */ g.createElement(t, { label: E.mode }, /* @__PURE__ */ g.createElement(i, {
-		ariaLabel: E.mode,
-		value: String(d.mode),
-		options: N,
-		onChange: (e) => {
-			c.setParams({ [u("mode")]: Number(e) }), c.commit(M("mode"));
+			c.setParams({ [u("mode")]: Number(e) }), c.commit(g("mode"));
 		}
-	})), /* @__PURE__ */ g.createElement(s, {
-		label: E.monochrome,
-		checked: d.monochrome,
+	})), /* @__PURE__ */ _.createElement(s, {
+		label: k.monochrome,
+		checked: h.monochrome,
 		onChange: (e) => {
-			c.setParams({ [u("monochrome")]: e }), c.commit(M("monochrome"));
+			c.setParams({ [u("monochrome")]: e }), c.commit(g("monochrome"));
 		}
 	}));
 }
+function R() {
+	let { Panel: e } = v.components;
+	return /* @__PURE__ */ _.createElement(e, { title: P }, /* @__PURE__ */ _.createElement(L, null));
+}
+function z() {
+	return /* @__PURE__ */ _.createElement(L, null);
+}
 //#endregion
 //#region src/index.tsx
-var F = `${o}.panel`, I = null;
-function L() {
-	let e = _.stores.useDevelopStore.getState();
-	e.setDynParams(h()), e.commitEdit("High Pass Sharpen reset");
+var B = `${o}.panel`, V = null;
+function H() {
+	let e = v.stores.useDevelopStore.getState();
+	e.setDynParams(g()), e.commitEdit("High Pass Sharpen reset");
 }
-function R(e) {
-	v(e), e.registerProcessingStage(k()), e.registerPanel({
-		id: F,
+function U(e) {
+	y(e), e.registerProcessingStage(M()), e.registerPanel({
+		id: B,
 		title: "High Pass Sharpen",
-		component: P,
+		component: R,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
 			width: 280
 		},
 		modules: ["develop"],
-		onReset: L,
+		onReset: H,
 		mask: {
-			component: P,
+			component: z,
 			owns: [...c, l].map(u)
 		}
-	}), I?.(), I = e.stores.useDevelopStore.subscribe((e, t) => {
+	}), V?.(), V = e.stores.useDevelopStore.subscribe((e, t) => {
 		if (e.params.masks !== t.params.masks) for (let n of e.params.masks) {
 			if (t.params.masks.some((e) => e.id === n.id && e.bag === n.bag)) continue;
-			let r = n.bag ? m(n.bag) : null;
+			let r = n.bag ? h(n.bag) : null;
 			r && e.updateMaskBag(n.id, r);
 		}
 		if (e.paramBag === t.paramBag) return;
-		let n = m(e.paramBag);
+		let n = h(e.paramBag);
 		n && e.setDynParams(n);
 	});
 }
-function z() {
-	I?.(), I = null;
+function W() {
+	V?.(), V = null;
 }
 //#endregion
-export { F as PANEL_ID, R as activate, z as deactivate };
+export { B as PANEL_ID, U as activate, W as deactivate };
 
 //# sourceMappingURL=index.js.map

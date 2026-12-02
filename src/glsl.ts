@@ -13,7 +13,15 @@
 // a store rounds to nearest on SwiftShader but toward zero through ANGLE's D3D11
 // back end, which would bias the blur low and brighten the whole frame a little.
 
-import { LUMA_WEIGHTS, MAX_REACH, MODE, type Params } from "./model";
+import { LUMA_WEIGHTS, MAX_REACH, MODE, RANGES, type NumericKey, type Params } from "./model";
+
+const glslFloat = (v: number): string => (Number.isInteger(v) ? `${v}.0` : String(v));
+
+/** A float uniform held to its range. The host hands the bag's value over as
+ *  stored, and a typed or pasted value can lie past the range the panel shows;
+ *  past the largest radius the kernel would also outgrow MAX_REACH. */
+const inRange = (key: Exclude<NumericKey, "mode">): string =>
+  `clamp(${key}, ${glslFloat(RANGES[key].min)}, ${glslFloat(RANGES[key].max)})`;
 
 /** Taps a draw reads, at most: the kernel's window and the input pixel. */
 export const MAX_TAPS_PER_DRAW = 2 * MAX_REACH + 2;
@@ -53,7 +61,7 @@ float hpTap(int n, float scale) {
 /** Each tap weighs the Gaussian's mass over its pixel (model.ts gaussianWeights). */
 const KERNEL = `
 ivec2 q = ivec2(gl_FragCoord.xy);
-float sigma = hpSigma(radius, uTexel, uSourceSize);
+float sigma = hpSigma(${inRange("radius")}, uTexel, uSourceSize);
 int reach = hpReach(sigma);
 float scale = 1.0 / (max(sigma, 0.001) * 1.4142135624);
 float weight = hpErf(0.5 * scale);`;
@@ -118,8 +126,8 @@ vec3 hpBlend(int m, vec3 cb, vec3 cs) {
 /** The layer blended over the pixel, clipped as a document clips it (never pushing headroom further out), at the layer's opacity. */
 export const INLINE_GLSL = `
 if (draws > 0) {
-  vec3 blended = hpBlend(mode, c, 0.5 + stageResult);
+  vec3 blended = hpBlend(clamp(mode, ${RANGES.mode.min}, ${RANGES.mode.max}), c, 0.5 + stageResult);
   blended = clamp(blended, min(c, vec3(0.0)), max(c, vec3(1.0)));
-  c = mix(c, blended, amount / 100.0);
+  c = mix(c, blended, ${inRange("amount")} / 100.0);
 }
 `;

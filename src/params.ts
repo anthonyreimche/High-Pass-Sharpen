@@ -16,15 +16,22 @@ export const qualified = (key: EditKey | typeof DRAWS_KEY): string => `${STAGE_I
 type Bag = Readonly<Record<string, unknown>>;
 type Patch = Record<string, number | boolean>;
 
-const clamp = (v: number, key: NumericKey) => Math.min(Math.max(v, RANGES[key].min), RANGES[key].max);
+/** The stage clamps each uniform to its range (glsl.ts), so a value past it renders as the range's end. */
+export const clamp = (v: number, key: NumericKey): number => Math.min(Math.max(v, RANGES[key].min), RANGES[key].max);
 
-/** `bag` is the host's untyped per-photo bag; a missing or mistyped value reads as the default. */
+/** The number `bag` (the host's untyped per-photo bag) holds for `key`, past its range or not;
+ *  a missing or mistyped value reads as the default. */
+export function storedValue(bag: Bag, key: NumericKey): number {
+  const v = bag[qualified(key)];
+  return typeof v === "number" && Number.isFinite(v) ? v : DEFAULT_PARAMS[key];
+}
+
+/** The edit as the stage renders it: each number clamped to its range. */
 export function readParams(bag: Bag): Params {
   const out = { ...DEFAULT_PARAMS };
-  for (const key of ["amount", "radius", "mode"] as const) {
-    const v = bag[qualified(key)];
-    if (typeof v === "number" && Number.isFinite(v)) out[key] = clamp(key === "mode" ? Math.round(v) : v, key);
-  }
+  out.amount = clamp(storedValue(bag, "amount"), "amount");
+  out.radius = clamp(storedValue(bag, "radius"), "radius");
+  out.mode = clamp(Math.round(storedValue(bag, "mode")), "mode");
   const monochrome = bag[qualified("monochrome")];
   if (typeof monochrome === "boolean") out.monochrome = monochrome;
   return out;

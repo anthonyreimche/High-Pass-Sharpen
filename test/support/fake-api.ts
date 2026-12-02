@@ -6,15 +6,18 @@
 // when it changes. Reads fall back to the defaults of the registered stages'
 // uniforms, as Safelight's do. Core's Slider is a stub that keeps the props it
 // was last drawn with, so a test can drive a drag and its release; the
-// Field, Select, Stack and Toggle are plain DOM. The develop store holds the bag and the masks, for
-// the extension's re-derive subscription. `getParams` reads the bag as it is now, as
-// the host's does, which a drag faster than React's renders relies on.
+// Panel, Field, Select, Stack and Toggle are plain DOM. The develop store holds the bag and the masks, for
+// the extension's re-derive subscription. With `mask`, useParamScope edits that mask's bag, as
+// the Masking panel's Adjust tab scopes a sub-panel. `getParams` reads the bag as it is now, as
+// the host's does, which a drag faster than React's renders relies on. A commit is an undo step
+// only when the edit changed since the last one, as core's commitEdit skips an unchanged edit.
 
 import * as React from "react";
 import { create } from "zustand";
 import type {
   PanelContribution,
   ParamScope,
+  PanelProps,
   ProcessingStageContribution,
   SafelightAPI,
   FieldProps,
@@ -30,7 +33,7 @@ type FakeMembers = Pick<
   SafelightAPI,
   "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "unregisterProcessingStage"
 > & {
-  components: Pick<SafelightAPI["components"], "Slider">;
+  components: Pick<SafelightAPI["components"], "Panel" | "Slider">;
   develop: Pick<SafelightAPI["develop"], "useParamScope">;
   ui: Pick<SafelightAPI["ui"], "Field" | "Select" | "Stack" | "Toggle">;
   stores: Pick<SafelightAPI["stores"], "create" | "useDevelopStore">;
@@ -53,6 +56,8 @@ export interface Rig {
   params(): Readonly<Record<string, unknown>>;
   /** The labels of the undo steps the extension made, in order. */
   commits: string[];
+  /** Steps back to the edit before the last undo step, as Ctrl+Z does. */
+  undo(): void;
   /** The latest props of each slider drawn in `root`, in document order. */
   sliders(root: ParentNode): SliderProps[];
   /** The stage ids unregistered, in order. */
@@ -65,14 +70,16 @@ export interface Rig {
   maskBag(id: string): Readonly<Record<string, unknown>> | undefined;
 }
 
-export function fakeApi(initial: Record<string, unknown> = {}): Rig {
+export function fakeApi(initial: Record<string, unknown> = {}, options: { mask?: string } = {}): Rig {
   const panels: PanelContribution[] = [];
   const stages: ProcessingStageContribution[] = [];
   const commits: string[] = [];
   const defaults = new Map<string, unknown>();
+  const mask = options.mask;
+  type Edit = Pick<FakeDevelop, "paramBag" | "params">;
   const develop = create<FakeDevelop>()((set) => ({
-    paramBag: { ...initial },
-    params: { masks: [] },
+    paramBag: mask === undefined ? { ...initial } : {},
+    params: { masks: mask === undefined ? [] : [{ id: mask, bag: { ...initial } }] },
     setDynParams: (patch) =>
       set((s) => {
         const next = { ...s.paramBag, ...patch };
@@ -83,22 +90,36 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
       set((s) => ({
         params: { masks: s.params.masks.map((m) => (m.id === id ? { ...m, bag: { ...m.bag, ...patch } } : m)) },
       })),
-    commitEdit: async (label) => void commits.push(label),
+    commitEdit: async (label) => commit(label),
   }));
+  const editOf = (s: FakeDevelop): Edit => ({ paramBag: s.paramBag, params: s.params });
+  const steps: Edit[] = [editOf(develop.getState())];
+  function commit(label: string): void {
+    const edit = editOf(develop.getState());
+    if (JSON.stringify(edit) === JSON.stringify(steps[steps.length - 1])) return;
+    steps.push(edit);
+    commits.push(label);
+  }
   const sliderProps = new Map<number, SliderProps>();
   const unregistered: string[] = [];
   let nextSlider = 0;
 
+  const scopedBag = (s: FakeDevelop): Record<string, unknown> =>
+    mask === undefined ? s.paramBag : (s.params.masks.find((m) => m.id === mask)?.bag ?? NO_BAG);
+
   function useParamScope(): ParamScope {
-    const params = develop((s) => s.paramBag);
+    const params = develop(scopedBag);
     return {
-      maskId: null,
+      maskId: mask ?? null,
       getParam: (key) => (key in params ? params[key] : defaults.get(key)),
-      getParams: () => develop.getState().paramBag,
-      setParams: (patch) => develop.getState().setDynParams(patch),
-      commit: (label) => void commits.push(label),
+      getParams: () => scopedBag(develop.getState()),
+      setParams: (patch) =>
+        mask === undefined ? develop.getState().setDynParams(patch) : develop.getState().updateMaskBag(mask, patch),
+      commit: (label) => commit(label),
     };
   }
+
+  const Panel = (props: PanelProps) => e("section", { "data-panel": props.title }, props.children);
 
   function Slider(props: SliderProps) {
     const id = React.useRef(nextSlider++).current;
@@ -116,7 +137,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
       for (const u of c.uniforms) defaults.set(`${c.id}.${u.key}`, u.default);
     },
     unregisterProcessingStage: (id) => void unregistered.push(id),
-    components: { Slider },
+    components: { Panel, Slider },
     develop: { useParamScope },
     ui: ui as unknown as FakeMembers["ui"],
     stores: { create, useDevelopStore: develop as unknown as SafelightAPI["stores"]["useDevelopStore"] },
@@ -128,6 +149,10 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     stages,
     params: () => develop.getState().paramBag,
     commits,
+    undo: () => {
+      if (steps.length > 1) steps.pop();
+      develop.setState(steps[steps.length - 1]);
+    },
     unregistered,
     replace: (params) => develop.setState({ paramBag: { ...params } }),
     setMasks: (masks) => develop.setState({ params: { masks } }),
@@ -142,6 +167,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
 }
 
 const e = React.createElement;
+const NO_BAG: Record<string, unknown> = {};
 
 const ui = {
   Field: (props: FieldProps) => e("label", null, e("span", null, props.label), props.children),
@@ -155,7 +181,7 @@ const ui = {
       },
       (props.options ?? []).map((o) => e("option", { key: o.value, value: o.value }, o.label)),
     ),
-  Stack: (props: StackProps) => e("div", null, props.children),
+  Stack: (props: StackProps) => e("div", { "data-gap": props.gap, style: props.style }, props.children),
   Toggle: (props: ToggleProps) =>
     e("input", {
       type: "checkbox",

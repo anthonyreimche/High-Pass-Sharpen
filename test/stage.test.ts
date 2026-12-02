@@ -3,11 +3,12 @@
 
 import { describe, expect, it } from "vitest";
 import { INLINE_GLSL, MAX_TAPS_PER_DRAW, PASSES } from "../src/glsl";
-import { MAX_REACH } from "../src/model";
+import { MAX_REACH, RANGES } from "../src/model";
 import { EDIT_KEYS } from "../src/params";
 import { highPassStage } from "../src/stage";
 
 const stage = highPassStage();
+const lit = (v: number): string => (Number.isInteger(v) ? `${v}.0` : String(v));
 const passes = (stage.passes ?? []).map((p, i) => ({ name: PASSES[i].name, src: `${p.helpers ?? ""}\n${p.glsl}` }));
 
 describe("the stage", () => {
@@ -55,6 +56,16 @@ describe("the stage", () => {
 
   it("scales the radius from the photo's pixels to the render's", () => {
     for (const { src } of passes) expect(src).toContain("uSourceSize");
+  });
+
+  it("renders each value at its range's end when the bag holds one past it, as the panel shows it", () => {
+    const clamped = (key: "amount" | "radius") => `clamp(${key}, ${lit(RANGES[key].min)}, ${lit(RANGES[key].max)})`;
+    expect(INLINE_GLSL).toContain(clamped("amount"));
+    expect(INLINE_GLSL).toContain(`clamp(mode, ${RANGES.mode.min}, ${RANGES.mode.max})`);
+    for (const p of PASSES) expect([p.name, p.glsl.includes(clamped("radius"))]).toEqual([p.name, true]);
+    for (const glsl of [INLINE_GLSL, ...PASSES.map((p) => p.glsl)]) {
+      expect(glsl.replace(/clamp\((amount|radius|mode), [^)]*\)/g, "")).not.toMatch(/\b(amount|radius|mode)\b/);
+    }
   });
 
   it("can run inside masks", () => {

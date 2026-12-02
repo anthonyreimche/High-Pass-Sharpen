@@ -8,7 +8,7 @@ This extension does those steps in the Develop pipeline, so you don't have to
 export the photo and finish it in another program, and you can still change
 the settings later.
 
-With a radius of half a pixel or less, it brings out very fine detail.
+With a radius of about half a pixel, it brings out very fine detail.
 Unsharp Mask and deconvolution tend to work on coarser structure.
 
 ## The controls
@@ -16,8 +16,9 @@ Unsharp Mask and deconvolution tend to work on coarser structure.
 - **Amount** (0 to 100, default 0): the layer's opacity. At 0 the stage is
   dormant and costs nothing.
 - **Radius** (0.1 to 5 px, default 0.5): the standard deviation of the
-  Gaussian that High Pass subtracts, in the full-size photo's pixels. Use 0.5
-  or less for fine detail. Larger radii work more like local contrast and
+  Gaussian that High Pass subtracts, in the full-size photo's pixels. Use
+  about 0.5 for the finest detail; below about 0.3 it does next to nothing
+  (see "Below one pixel"). Larger radii work more like local contrast and
   start to leave halos.
 - **Blend mode** (default Linear Light): how the layer is blended over the
   photo.
@@ -29,6 +30,12 @@ Unsharp Mask and deconvolution tend to work on coarser structure.
 - **Monochrome**: makes the layer grey (its luminance), so sharpening changes
   lightness only and adds no colour fringes. This matches the High Pass
   filter's Monochrome option.
+
+A value typed past a slider's range is kept at the range's end, which is what
+the panel shows and the photo renders. A value already stored past it (from an
+older edit or a paste) shows in red, as in the built-in panels, and renders at
+the range's end until you change it. Pressing Escape in a value box puts the
+stored value back as it was.
 
 **In masks:** to sharpen only inside a mask, add High Pass Sharpen to it from
 the Masking panel's Adjust tab.
@@ -64,8 +71,11 @@ blends the layer over the pixel.
 - **Below one pixel:** each tap is weighted by the Gaussian's mass over that
   pixel's area, not by its value at the pixel's centre. A Gaussian sampled at
   pixel centres puts almost nothing on the neighbours below a radius of about
-  0.4, so a radius of 0.3 would do nearly nothing. Weighted by area, it still
-  blurs a little. Photo editors don't document how their own High Pass handles
+  0.4. Weighted by area, 0.3 still blurs a little, but only just: at 100% zoom
+  and full Amount it's barely visible, and 0.5 is about the smallest radius
+  with a clear effect. Below about 0.25 nearly all of the Gaussian's mass
+  stays on the centre pixel, so the layer is flat and the photo doesn't
+  change. Photo editors don't document how their own High Pass handles
   sub-pixel radii. Treat the radius as a dial to tune by eye, not a number to
   copy from another program.
 - **Cost:** a draw reads at most 34 texels, at the largest radius.
