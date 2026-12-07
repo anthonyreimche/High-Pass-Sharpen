@@ -45,6 +45,9 @@ export function bagPatch(p: Params): Patch {
   return out;
 }
 
+/** The draw count the bag's edit needs. */
+export const rederiveDraws = (bag: Bag): number => drawCount(readParams(bag));
+
 /** The draw count the bag's edit needs, when the bag holds a different one. */
 export function rederivePatch(bag: Bag): Patch | null {
   if (!EDIT_KEYS.some((key) => qualified(key) in bag) && !(qualified(DRAWS_KEY) in bag)) return null;

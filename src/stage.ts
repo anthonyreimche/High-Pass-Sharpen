@@ -4,8 +4,8 @@
 // display-adjust after the other sharpening tools.
 
 import { INLINE_GLSL, INLINE_HELPERS, PASSES, PASS_HELPERS } from "./glsl";
-import { DEFAULT_PARAMS, RANGES, type NumericKey } from "./model";
-import { DRAWS_KEY, EDIT_KEYS, STAGE_ID, type EditKey } from "./params";
+import { BLEND_MODES, DEFAULT_PARAMS, RANGES, type NumericKey } from "./model";
+import { DRAWS_KEY, EDIT_KEYS, STAGE_ID, rederiveDraws, type EditKey } from "./params";
 import type { ProcessingStageContribution, UniformDeclaration } from "./safelight";
 
 export const LABELS: Record<EditKey, string> = {
@@ -18,16 +18,17 @@ export const LABELS: Record<EditKey, string> = {
 function edit(key: EditKey): UniformDeclaration {
   if (key === "monochrome") return { key, glslType: "bool", default: DEFAULT_PARAMS.monochrome, label: LABELS.monochrome };
   const numeric: NumericKey = key;
-  return {
+  const declared: UniformDeclaration = {
     key,
     glslType: numeric === "mode" ? "int" : "float",
     default: DEFAULT_PARAMS[numeric],
     range: RANGES[numeric],
     label: LABELS[numeric],
   };
+  return numeric === "mode" ? { ...declared, display: { options: BLEND_MODES.map((m) => m.label) } } : declared;
 }
 
-const DRAWS: UniformDeclaration = { key: DRAWS_KEY, glslType: "int", default: 0 };
+const DRAWS: UniformDeclaration = { key: DRAWS_KEY, glslType: "int", default: 0, computed: true };
 
 export function highPassStage(): ProcessingStageContribution {
   return {
@@ -49,6 +50,7 @@ export function highPassStage(): ProcessingStageContribution {
       iterations: { key: DRAWS_KEY, max: 1 },
       uniforms: pass.keys.map(edit),
     })),
+    computeUniforms: ({ paramBag }) => ({ [DRAWS_KEY]: rederiveDraws(paramBag) }),
     dormantWhen: { [DRAWS_KEY]: 0 },
     mask: { maskable: true },
   };

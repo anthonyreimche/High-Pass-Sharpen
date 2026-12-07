@@ -3,8 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import { INLINE_GLSL, MAX_TAPS_PER_DRAW, PASSES } from "../src/glsl";
-import { MAX_REACH, RANGES } from "../src/model";
-import { EDIT_KEYS } from "../src/params";
+import { BLEND_MODES, MAX_REACH, RANGES } from "../src/model";
+import { EDIT_KEYS, bagPatch, qualified, readParams, type EditKey } from "../src/params";
+import type { ComputeUniformsInput } from "../src/safelight";
 import { highPassStage } from "../src/stage";
 
 const stage = highPassStage();
@@ -65,6 +66,29 @@ describe("the stage", () => {
     for (const p of PASSES) expect([p.name, p.glsl.includes(clamped("radius"))]).toEqual([p.name, true]);
     for (const glsl of [INLINE_GLSL, ...PASSES.map((p) => p.glsl)]) {
       expect(glsl.replace(/clamp\((amount|radius|mode), [^)]*\)/g, "")).not.toMatch(/\b(amount|radius|mode)\b/);
+    }
+  });
+
+  it("names the blend modes as the panel's select does, in every copy of the declaration", () => {
+    const names = ["Linear Light", "Overlay", "Soft Light", "Hard Light"];
+    const copies = [stage.uniforms, ...(stage.passes ?? []).map((p) => p.uniforms ?? [])];
+    for (const uniforms of copies) {
+      const mode = uniforms.find((u) => u.key === "mode");
+      if (mode) expect(mode.display).toEqual({ options: names });
+    }
+    expect(stage.uniforms.find((u) => u.key === "mode")?.display?.options).toEqual(BLEND_MODES.map((m) => m.label));
+  });
+
+  it("keeps the draw count out of History, as a value worked out from the edit", () => {
+    expect(stage.uniforms.find((u) => u.key === "draws")).toMatchObject({ computed: true });
+  });
+
+  it("works the draw count out for a photo never opened in Develop, as the panel writes it", () => {
+    for (const edit of [{ amount: 60, radius: 1.5, mode: 2 }, { amount: 0, radius: 1 }]) {
+      const bag = Object.fromEntries(Object.entries(edit).map(([k, v]) => [qualified(k as EditKey), v]));
+      const input = { paramBag: bag } as unknown as ComputeUniformsInput;
+      const written = bagPatch(readParams(bag));
+      expect(stage.computeUniforms?.(input)).toEqual({ draws: written[qualified("draws")] });
     }
   });
 

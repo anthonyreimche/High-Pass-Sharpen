@@ -62,23 +62,24 @@ function m(e) {
 	for (let n of c) t[u(n)] = e[n];
 	return t[u(l)] = a(e), t;
 }
-function h(e) {
+var h = (e) => a(p(e));
+function g(e) {
 	if (!c.some((t) => u(t) in e) && !(u("draws") in e)) return null;
 	let t = a(p(e));
 	return e[u("draws")] === t ? null : { [u(l)]: t };
 }
-var g = () => m(n), _, v;
-function y(e) {
-	v = e, _ = e.react;
+var _ = () => m(n), v, y;
+function b(e) {
+	y = e, v = e.react;
 }
 //#endregion
 //#region src/glsl.ts
-var b = (e) => Number.isInteger(e) ? `${e}.0` : String(e), x = (e) => `clamp(${e}, ${b(r[e].min)}, ${b(r[e].max)})`, S = "\n\nfloat hpUlp(float v) {\n  highp int e = ((floatBitsToInt(v) >> 23) & 255) - 127;\n  return intBitsToFloat((max(e - 10, -24) + 127) << 23);\n}\nfloat hpHalfRound(float v) {\n  float x = clamp(v, -65504.0, 65504.0);\n  float q = hpUlp(x);\n  return roundEven(x / q) * q;\n}\nvec4 hpHalf4(vec4 v) { return vec4(hpHalfRound(v.x), hpHalfRound(v.y), hpHalfRound(v.z), hpHalfRound(v.w)); }\n\nfloat hpSigma(float r, vec2 texel, vec2 sourceSize) {\n  float source = max(sourceSize.x, sourceSize.y);\n  float render = max(1.0 / texel.x, 1.0 / texel.y);\n  return source > 0.0 ? r * render / source : r;\n}\nint hpReach(float sigma) { return clamp(int(ceil(3.0 * sigma + 0.5)), 1, 16); }\nfloat hpErf(float x) {\n  float a = abs(x);\n  float t = 1.0 / (1.0 + 0.3275911 * a);\n  float poly = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));\n  return sign(x) * (1.0 - poly * exp(-a * a));\n}\nfloat hpTap(int n, float scale) {\n  return 0.5 * (hpErf((float(n) + 0.5) * scale) - hpErf((float(n) - 0.5) * scale));\n}\n", C = `
+var x = (e) => Number.isInteger(e) ? `${e}.0` : String(e), S = (e) => `clamp(${e}, ${x(r[e].min)}, ${x(r[e].max)})`, C = "\n\nfloat hpUlp(float v) {\n  highp int e = ((floatBitsToInt(v) >> 23) & 255) - 127;\n  return intBitsToFloat((max(e - 10, -24) + 127) << 23);\n}\nfloat hpHalfRound(float v) {\n  float x = clamp(v, -65504.0, 65504.0);\n  float q = hpUlp(x);\n  return roundEven(x / q) * q;\n}\nvec4 hpHalf4(vec4 v) { return vec4(hpHalfRound(v.x), hpHalfRound(v.y), hpHalfRound(v.z), hpHalfRound(v.w)); }\n\nfloat hpSigma(float r, vec2 texel, vec2 sourceSize) {\n  float source = max(sourceSize.x, sourceSize.y);\n  float render = max(1.0 / texel.x, 1.0 / texel.y);\n  return source > 0.0 ? r * render / source : r;\n}\nint hpReach(float sigma) { return clamp(int(ceil(3.0 * sigma + 0.5)), 1, 16); }\nfloat hpErf(float x) {\n  float a = abs(x);\n  float t = 1.0 / (1.0 + 0.3275911 * a);\n  float poly = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));\n  return sign(x) * (1.0 - poly * exp(-a * a));\n}\nfloat hpTap(int n, float scale) {\n  return 0.5 * (hpErf((float(n) + 0.5) * scale) - hpErf((float(n) - 0.5) * scale));\n}\n", w = `
 ivec2 q = ivec2(gl_FragCoord.xy);
-float sigma = hpSigma(${x("radius")}, uTexel, uSourceSize);
+float sigma = hpSigma(${S("radius")}, uTexel, uSourceSize);
 int reach = hpReach(sigma);
 float scale = 1.0 / (max(sigma, 0.001) * 1.4142135624);
-float weight = hpErf(0.5 * scale);`, w = `${C}
+float weight = hpErf(0.5 * scale);`, T = `${w}
 vec3 total = weight * fetchInput(q);
 for (int n = 1; n <= 16; n++) {
   if (n > reach) break;
@@ -87,7 +88,7 @@ for (int n = 1; n <= 16; n++) {
   weight += 2.0 * w;
 }
 c = hpHalf4(vec4(total / weight, 1.0));
-`, T = `${C}
+`, E = `${w}
 int last = int(floor(1.0 / uTexel.y + 0.5)) - 1;
 vec3 total = weight * fetchPrev4(q).rgb;
 for (int n = 1; n <= 16; n++) {
@@ -99,15 +100,15 @@ for (int n = 1; n <= 16; n++) {
 vec3 layer = fetchInput(q) - total / weight;
 if (monochrome) layer = vec3(dot(layer, vec3(${i.join(", ")})));
 c = hpHalf4(vec4(layer, 1.0));
-`, E = [{
+`, D = [{
 	name: "blur x",
-	glsl: w,
+	glsl: T,
 	keys: ["radius"]
 }, {
 	name: "blur y, high pass",
-	glsl: T,
+	glsl: E,
 	keys: ["radius", "monochrome"]
-}], D = `
+}], O = `
 float hpHard(float cb, float cs) {
   return cs <= 0.5 ? cb * 2.0 * cs : cb + (2.0 * cs - 1.0) - cb * (2.0 * cs - 1.0);
 }
@@ -124,40 +125,44 @@ float hpBlendOne(int m, float cb, float cs) {
 vec3 hpBlend(int m, vec3 cb, vec3 cs) {
   return vec3(hpBlendOne(m, cb.x, cs.x), hpBlendOne(m, cb.y, cs.y), hpBlendOne(m, cb.z, cs.z));
 }
-`, O = `
+`, k = `
 if (draws > 0) {
   vec3 blended = hpBlend(clamp(mode, ${r.mode.min}, ${r.mode.max}), c, 0.5 + stageResult);
   blended = clamp(blended, min(c, vec3(0.0)), max(c, vec3(1.0)));
-  c = mix(c, blended, ${x("amount")} / 100.0);
+  c = mix(c, blended, ${S("amount")} / 100.0);
 }
-`, k = {
+`, A = {
 	amount: "Amount",
 	radius: "Radius",
 	mode: "Blend mode",
 	monochrome: "Monochrome"
 };
-function A(e) {
-	if (e === "monochrome") return {
-		key: e,
+function j(t) {
+	if (t === "monochrome") return {
+		key: t,
 		glslType: "bool",
 		default: n.monochrome,
-		label: k.monochrome
+		label: A.monochrome
 	};
-	let t = e;
-	return {
-		key: e,
-		glslType: t === "mode" ? "int" : "float",
-		default: n[t],
-		range: r[t],
-		label: k[t]
+	let i = t, a = {
+		key: t,
+		glslType: i === "mode" ? "int" : "float",
+		default: n[i],
+		range: r[i],
+		label: A[i]
 	};
+	return i === "mode" ? {
+		...a,
+		display: { options: e.map((e) => e.label) }
+	} : a;
 }
-var j = {
+var M = {
 	key: l,
 	glslType: "int",
-	default: 0
+	default: 0,
+	computed: !0
 };
-function M() {
+function N() {
 	return {
 		id: s,
 		name: "High Pass Sharpen",
@@ -168,37 +173,38 @@ function M() {
 			encoding: "perceptual",
 			primaries: "rec709"
 		},
-		glsl: O,
-		helpers: D,
-		uniforms: [j, ...c.map(A)],
-		passes: E.map((e) => ({
+		glsl: k,
+		helpers: O,
+		uniforms: [M, ...c.map(j)],
+		passes: D.map((e) => ({
 			channels: 4,
 			glsl: e.glsl,
-			helpers: S,
+			helpers: C,
 			iterations: {
 				key: l,
 				max: 1
 			},
-			uniforms: e.keys.map(A)
+			uniforms: e.keys.map(j)
 		})),
+		computeUniforms: ({ paramBag: e }) => ({ [l]: h(e) }),
 		dormantWhen: { [l]: 0 },
 		mask: { maskable: !0 }
 	};
 }
 //#endregion
 //#region src/Panel.tsx
-var N = ["amount", "radius"], P = "High Pass Sharpen", F = e.map((e, t) => ({
+var P = ["amount", "radius"], F = "High Pass Sharpen", I = e.map((e, t) => ({
 	value: String(t),
 	label: e.label
 }));
-function I(e, t) {
+function L(e, t) {
 	let { min: n, step: i } = r[t], a = (String(i).split(".")[1] ?? "").length;
 	return Number((Math.round((e - n) / i) * i + n).toFixed(a));
 }
-function L() {
-	let { Slider: e } = v.components, { Field: t, Select: i, Stack: o, Toggle: s } = v.ui, c = v.develop.useParamScope(), m = c.getParams(), h = p(m), g = (e) => `${c.maskId === null ? "" : "Mask "}${P}: ${k[e]}`, y = _.useRef({}), b = (e, t) => {
-		let n = f(c.getParams(), e), r = y.current[e], i = r !== void 0 && r.wrote === n && t === I(r.from, e), o = i ? r.from : d(t, e);
-		y.current[e] = i ? void 0 : {
+function R() {
+	let { Slider: e } = y.components, { Field: t, Select: i, Stack: o, Toggle: s } = y.ui, c = y.develop.useParamScope(), m = c.getParams(), h = p(m), g = (e) => `${c.maskId === null ? "" : "Mask "}${F}: ${A[e]}`, _ = v.useRef({}), b = (e, t) => {
+		let n = f(c.getParams(), e), r = _.current[e], i = r !== void 0 && r.wrote === n && t === L(r.from, e), o = i ? r.from : d(t, e);
+		_.current[e] = i ? void 0 : {
 			from: r?.wrote === n ? r.from : n,
 			wrote: o
 		};
@@ -211,78 +217,78 @@ function L() {
 			[u(l)]: a(s)
 		});
 	}, x = (e) => {
-		y.current[e] = void 0, c.commit(g(e));
+		_.current[e] = void 0, c.commit(g(e));
 	};
-	return /* @__PURE__ */ _.createElement(o, { gap: 6 }, /* @__PURE__ */ _.createElement(o, { gap: 2 }, N.map((t) => /* @__PURE__ */ _.createElement(e, {
+	return /* @__PURE__ */ v.createElement(o, { gap: 6 }, /* @__PURE__ */ v.createElement(o, { gap: 2 }, P.map((t) => /* @__PURE__ */ v.createElement(e, {
 		key: t,
-		label: k[t],
-		value: I(f(m, t), t),
+		label: A[t],
+		value: L(f(m, t), t),
 		min: r[t].min,
 		max: r[t].max,
 		step: r[t].step,
 		defaultValue: n[t],
 		onChange: (e) => b(t, e),
 		onCommit: () => x(t)
-	}))), /* @__PURE__ */ _.createElement(t, { label: k.mode }, /* @__PURE__ */ _.createElement(i, {
-		ariaLabel: k.mode,
+	}))), /* @__PURE__ */ v.createElement(t, { label: A.mode }, /* @__PURE__ */ v.createElement(i, {
+		ariaLabel: A.mode,
 		value: String(h.mode),
-		options: F,
+		options: I,
 		onChange: (e) => {
 			c.setParams({ [u("mode")]: Number(e) }), c.commit(g("mode"));
 		}
-	})), /* @__PURE__ */ _.createElement(s, {
-		label: k.monochrome,
+	})), /* @__PURE__ */ v.createElement(s, {
+		label: A.monochrome,
 		checked: h.monochrome,
 		onChange: (e) => {
 			c.setParams({ [u("monochrome")]: e }), c.commit(g("monochrome"));
 		}
 	}));
 }
-function R() {
-	let { Panel: e } = v.components;
-	return /* @__PURE__ */ _.createElement(e, { title: P }, /* @__PURE__ */ _.createElement(L, null));
-}
 function z() {
-	return /* @__PURE__ */ _.createElement(L, null);
+	let { Panel: e } = y.components;
+	return /* @__PURE__ */ v.createElement(e, { title: F }, /* @__PURE__ */ v.createElement(R, null));
+}
+function B() {
+	return /* @__PURE__ */ v.createElement(R, null);
 }
 //#endregion
 //#region src/index.tsx
-var B = `${o}.panel`, V = null;
-function H() {
-	let e = v.stores.useDevelopStore.getState();
-	e.setDynParams(g()), e.commitEdit("High Pass Sharpen reset");
+var V = `${o}.panel`, H = null;
+function U() {
+	let e = y.stores.useDevelopStore.getState();
+	e.setDynParams(_()), e.commitEdit("High Pass Sharpen reset", { detail: "All settings" });
 }
-function U(e) {
-	y(e), e.registerProcessingStage(M()), e.registerPanel({
-		id: B,
+function W(e) {
+	b(e), e.registerProcessingStage(N()), e.registerPanel({
+		id: V,
 		title: "High Pass Sharpen",
-		component: R,
+		component: z,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
 			width: 280
 		},
 		modules: ["develop"],
-		onReset: H,
+		onReset: U,
 		mask: {
-			component: z,
+			component: B,
 			owns: [...c, l].map(u)
 		}
-	}), V?.(), V = e.stores.useDevelopStore.subscribe((e, t) => {
+	}), H?.(), H = e.stores.useDevelopStore.subscribe((e, t) => {
 		if (e.params.masks !== t.params.masks) for (let n of e.params.masks) {
 			if (t.params.masks.some((e) => e.id === n.id && e.bag === n.bag)) continue;
-			let r = n.bag ? h(n.bag) : null;
+			let r = n.bag ? g(n.bag) : null;
 			r && e.updateMaskBag(n.id, r);
 		}
 		if (e.paramBag === t.paramBag) return;
-		let n = h(e.paramBag);
+		let n = g(e.paramBag);
 		n && e.setDynParams(n);
 	});
 }
-function W() {
-	V?.(), V = null;
+function G() {
+	H?.(), H = null;
 }
 //#endregion
-export { B as PANEL_ID, U as activate, W as deactivate };
+export { V as PANEL_ID, W as activate, G as deactivate };
 
 //# sourceMappingURL=index.js.map
