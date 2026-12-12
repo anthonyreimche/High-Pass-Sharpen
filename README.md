@@ -40,6 +40,10 @@ stored value back as it was.
 **In masks:** to sharpen only inside a mask, add High Pass Sharpen to it from
 the Masking panel's Adjust tab.
 
+## Languages
+
+From 1.1.0, on Safelight 3.2.11 or newer, the panel follows Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. Undo's step names stay in English, because they are saved with the edit.
+
 ## The math
 
 - **The layer** is the photo minus its Gaussian blur, plus 0.5. It works on

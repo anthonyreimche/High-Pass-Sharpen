@@ -47,6 +47,7 @@ function Controls() {
   const { Slider } = api.components;
   const { Field, Select, Stack, Toggle } = api.ui;
   const scope = api.develop.useParamScope();
+  const t = api.i18n.useT();
   const bag = scope.getParams();
   const params = readParams(bag);
   // Core names a mask's undo steps "Mask …", so History tells them from the photo's.
@@ -72,7 +73,7 @@ function Controls() {
         {SLIDERS.map((key) => (
           <Slider
             key={key}
-            label={LABELS[key]}
+            label={t(LABELS[key])}
             value={snapTo(storedValue(bag, key), key)}
             min={RANGES[key].min}
             max={RANGES[key].max}
@@ -83,11 +84,11 @@ function Controls() {
           />
         ))}
       </Stack>
-      <Field label={LABELS.mode}>
+      <Field label={t(LABELS.mode)}>
         <Select
-          ariaLabel={LABELS.mode}
+          ariaLabel={t(LABELS.mode)}
           value={String(params.mode)}
-          options={MODE_OPTIONS}
+          options={MODE_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
           onChange={(value) => {
             scope.setParams({ [qualified("mode")]: Number(value) });
             scope.commit(undo("mode"));
@@ -95,7 +96,7 @@ function Controls() {
         />
       </Field>
       <Toggle
-        label={LABELS.monochrome}
+        label={t(LABELS.monochrome)}
         checked={params.monochrome}
         onChange={(checked) => {
           scope.setParams({ [qualified("monochrome")]: checked });
@@ -109,8 +110,9 @@ function Controls() {
 /** The dock panel, in the kit's Panel so its rows line up with core's. */
 export function HighPassPanel() {
   const { Panel } = api.components;
+  const t = api.i18n.useT();
   return (
-    <Panel title={TITLE}>
+    <Panel id={TITLE} title={t(TITLE)}>
       <Controls />
     </Panel>
   );

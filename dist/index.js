@@ -202,9 +202,9 @@ function L(e, t) {
 	return Number((Math.round((e - n) / i) * i + n).toFixed(a));
 }
 function R() {
-	let { Slider: e } = y.components, { Field: t, Select: i, Stack: o, Toggle: s } = y.ui, c = y.develop.useParamScope(), m = c.getParams(), h = p(m), g = (e) => `${c.maskId === null ? "" : "Mask "}${F}: ${A[e]}`, _ = v.useRef({}), b = (e, t) => {
-		let n = f(c.getParams(), e), r = _.current[e], i = r !== void 0 && r.wrote === n && t === L(r.from, e), o = i ? r.from : d(t, e);
-		_.current[e] = i ? void 0 : {
+	let { Slider: e } = y.components, { Field: t, Select: i, Stack: o, Toggle: s } = y.ui, c = y.develop.useParamScope(), m = y.i18n.useT(), h = c.getParams(), g = p(h), _ = (e) => `${c.maskId === null ? "" : "Mask "}${F}: ${A[e]}`, b = v.useRef({}), x = (e, t) => {
+		let n = f(c.getParams(), e), r = b.current[e], i = r !== void 0 && r.wrote === n && t === L(r.from, e), o = i ? r.from : d(t, e);
+		b.current[e] = i ? void 0 : {
 			from: r?.wrote === n ? r.from : n,
 			wrote: o
 		};
@@ -216,37 +216,43 @@ function R() {
 			[u(e)]: o,
 			[u(l)]: a(s)
 		});
-	}, x = (e) => {
-		_.current[e] = void 0, c.commit(g(e));
+	}, S = (e) => {
+		b.current[e] = void 0, c.commit(_(e));
 	};
 	return /* @__PURE__ */ v.createElement(o, { gap: 6 }, /* @__PURE__ */ v.createElement(o, { gap: 2 }, P.map((t) => /* @__PURE__ */ v.createElement(e, {
 		key: t,
-		label: A[t],
-		value: L(f(m, t), t),
+		label: m(A[t]),
+		value: L(f(h, t), t),
 		min: r[t].min,
 		max: r[t].max,
 		step: r[t].step,
 		defaultValue: n[t],
-		onChange: (e) => b(t, e),
-		onCommit: () => x(t)
-	}))), /* @__PURE__ */ v.createElement(t, { label: A.mode }, /* @__PURE__ */ v.createElement(i, {
-		ariaLabel: A.mode,
-		value: String(h.mode),
-		options: I,
+		onChange: (e) => x(t, e),
+		onCommit: () => S(t)
+	}))), /* @__PURE__ */ v.createElement(t, { label: m(A.mode) }, /* @__PURE__ */ v.createElement(i, {
+		ariaLabel: m(A.mode),
+		value: String(g.mode),
+		options: I.map((e) => ({
+			...e,
+			label: m(e.label)
+		})),
 		onChange: (e) => {
-			c.setParams({ [u("mode")]: Number(e) }), c.commit(g("mode"));
+			c.setParams({ [u("mode")]: Number(e) }), c.commit(_("mode"));
 		}
 	})), /* @__PURE__ */ v.createElement(s, {
-		label: A.monochrome,
-		checked: h.monochrome,
+		label: m(A.monochrome),
+		checked: g.monochrome,
 		onChange: (e) => {
-			c.setParams({ [u("monochrome")]: e }), c.commit(g("monochrome"));
+			c.setParams({ [u("monochrome")]: e }), c.commit(_("monochrome"));
 		}
 	}));
 }
 function z() {
-	let { Panel: e } = y.components;
-	return /* @__PURE__ */ v.createElement(e, { title: F }, /* @__PURE__ */ v.createElement(R, null));
+	let { Panel: e } = y.components, t = y.i18n.useT();
+	return /* @__PURE__ */ v.createElement(e, {
+		id: F,
+		title: t(F)
+	}, /* @__PURE__ */ v.createElement(R, null));
 }
 function B() {
 	return /* @__PURE__ */ v.createElement(R, null);

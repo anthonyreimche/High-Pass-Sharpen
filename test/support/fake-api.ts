@@ -31,7 +31,7 @@ import { EXT_ID as EXTENSION_ID } from "../../src/params";
 /** The members of SafelightAPI this fake implements, typed against the real thing. */
 type FakeMembers = Pick<
   SafelightAPI,
-  "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "unregisterProcessingStage"
+  "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "unregisterProcessingStage" | "i18n"
 > & {
   components: Pick<SafelightAPI["components"], "Panel" | "Slider">;
   develop: Pick<SafelightAPI["develop"], "useParamScope">;
@@ -68,9 +68,24 @@ export interface Rig {
   setMasks(masks: { id: string; bag?: Record<string, unknown> }[]): void;
   /** A mask's bag. */
   maskBag(id: string): Readonly<Record<string, unknown>> | undefined;
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
 
-export function fakeApi(initial: Record<string, unknown> = {}, options: { mask?: string } = {}): Rig {
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
+
+export function fakeApi(
+  initial: Record<string, unknown> = {},
+  options: { mask?: string; language?: string; messages?: Record<string, string> } = {},
+): Rig {
+  const { language = "en", messages = {} } = options;
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const panels: PanelContribution[] = [];
   const stages: ProcessingStageContribution[] = [];
   const commits: string[] = [];
@@ -137,6 +152,13 @@ export function fakeApi(initial: Record<string, unknown> = {}, options: { mask?:
       for (const u of c.uniforms) defaults.set(`${c.id}.${u.key}`, u.default);
     },
     unregisterProcessingStage: (id) => void unregistered.push(id),
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
+    },
     components: { Panel, Slider },
     develop: { useParamScope },
     ui: ui as unknown as FakeMembers["ui"],
@@ -157,6 +179,7 @@ export function fakeApi(initial: Record<string, unknown> = {}, options: { mask?:
     replace: (params) => develop.setState({ paramBag: { ...params } }),
     setMasks: (masks) => develop.setState({ params: { masks } }),
     maskBag: (id) => develop.getState().params.masks.find((m) => m.id === id)?.bag,
+    asked,
     sliders: (root) =>
       [...root.querySelectorAll("[data-slider]")].map((el) => {
         const props = sliderProps.get(Number(el.getAttribute("data-slider")));
